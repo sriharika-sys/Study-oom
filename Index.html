@@ -1,0 +1,190 @@
+<!DOCTYPE html><html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>🌙 Korean Study Room</title><style>
+body {
+  margin:0;
+  font-family: 'Segoe UI', sans-serif;
+  background: linear-gradient(rgba(10,10,20,0.7), rgba(10,10,20,0.9)), url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e');
+  background-size: cover;
+  color: #eee;
+}
+
+h1 {text-align:center;}
+
+.container {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:15px;
+  padding:20px;
+}
+
+.card {
+  background: rgba(255,255,255,0.08);
+  backdrop-filter: blur(10px);
+  padding:15px;
+  border-radius:15px;
+}
+
+.full {grid-column: span 2;}
+
+input, textarea {
+  width:100%;
+  padding:8px;
+  border-radius:8px;
+  border:none;
+  margin-top:5px;
+}
+
+button {
+  margin-top:8px;
+  padding:8px;
+  border:none;
+  border-radius:8px;
+  background:#6d6875;
+  color:white;
+  cursor:pointer;
+}
+
+li.completed {
+  text-decoration: line-through;
+  opacity:0.6;
+}
+</style></head><body><h1>🌙 Study Room</h1><div class="container"><!-- GOALS --><div class="card">
+<h2>🎯 Goals</h2>
+<input id="goalInput" placeholder="Goal...">
+<input id="subjectInput" placeholder="Subject">
+<input id="marksInput" placeholder="Marks">
+<button onclick="addGoal()">Add</button>
+<ul id="goalList"></ul>
+</div><!-- TIMER --><div class="card">
+<h2>⏳ Timer</h2>
+<h3 id="timer">25:00</h3>
+<button onclick="startTimer()">Start</button>
+<button onclick="pauseTimer()">Pause</button>
+<button onclick="resetTimer()">Reset</button>
+</div><!-- SCHEDULE --><div class="card full">
+<h2>📅 Daily Schedule</h2>
+<textarea id="schedule"></textarea>
+</div><!-- REMINDERS --><div class="card full">
+<h2>🔔 Reminder Alarm</h2>
+<input id="reminderText" placeholder="Reminder">
+<input type="time" id="reminderTime">
+<button onclick="setReminder()">Set Alarm</button>
+<ul id="reminderList"></ul>
+</div><!-- PROGRESS --><div class="card full">
+<h2>📊 Weekly Progress</h2>
+<p>Completed Goals: <span id="progress">0</span></p>
+<p>🔥 Streak: <span id="streak">0</span> days</p>
+</div><!-- CODE RUNNER --><div class="card full">
+<h2>💻 Code Runner</h2>
+<textarea id="code" placeholder="Write JS code..."></textarea>
+<button onclick="runCode()">Run</button>
+<pre id="output"></pre>
+</div></div><script>
+let goals = JSON.parse(localStorage.getItem("goals")) || [];
+let completed = 0;
+
+function saveData(){
+  localStorage.setItem("goals", JSON.stringify(goals));
+}
+
+function renderGoals(){
+  const list = document.getElementById("goalList");
+  list.innerHTML = "";
+  goals.forEach((g, i)=>{
+    const li = document.createElement("li");
+    li.innerHTML = `<input type='checkbox' onclick='toggle(${i})'> ${g.text} (${g.subject} - ${g.marks})`;
+    if(g.done) li.classList.add("completed");
+    list.appendChild(li);
+  });
+}
+
+function addGoal(){
+  const text = goalInput.value;
+  const subject = subjectInput.value;
+  const marks = marksInput.value;
+  goals.push({text, subject, marks, done:false});
+  saveData(); renderGoals();
+}
+
+function toggle(i){
+  goals[i].done = !goals[i].done;
+  if(goals[i].done) completed++;
+  document.getElementById("progress").textContent = completed;
+  localStorage.setItem("streak", completed);
+  document.getElementById("streak").textContent = completed;
+  saveData(); renderGoals();
+}
+
+renderGoals();
+
+// TIMER
+let time = 1500, interval;
+function update(){
+  let m=Math.floor(time/60), s=time%60;
+  timer.textContent = `${m}:${s<10?"0":""}${s}`;
+}
+function startTimer(){
+  interval=setInterval(()=>{if(time>0){time--;update();}},1000);
+}
+function pauseTimer(){clearInterval(interval);}
+function resetTimer(){clearInterval(interval);time=1500;update();}
+
+// REMINDER
+function setReminder(){
+  const text = reminderText.value;
+  const timeVal = reminderTime.value;
+  const li = document.createElement("li");
+  li.textContent = text + " at " + timeVal;
+  reminderList.appendChild(li);
+
+  const now = new Date();
+  const alarm = new Date();
+  const [h,m] = timeVal.split(":");
+  alarm.setHours(h,m,0);
+
+  let delay = alarm - now;
+  if(delay<0) delay += 86400000;
+
+  setTimeout(()=>{
+    alert("🔔 " + text);
+  }, delay);
+}
+
+// CODE RUNNER
+function runCode(){
+  try{
+    let result = eval(code.value);
+    output.textContent = result;
+  }catch(e){
+    output.textContent = e;
+  }
+}
+</script><!-- AI CHATBOT --><div class="card full">
+<h2>🤖 AI Study Assistant</h2>
+<input id="userQuestion" placeholder="Ask your doubt...">
+<button onclick="askAI()">Ask</button>
+<p id="aiResponse"></p>
+</div><script>
+async function askAI(){
+  const question = document.getElementById("userQuestion").value;
+  const responseBox = document.getElementById("aiResponse");
+
+  if(!question){
+    responseBox.textContent = "Type something...";
+    return;
+  }
+
+  responseBox.textContent = "Thinking...";
+
+  try{
+    const res = await fetch("https://api.allorigins.win/raw?url=https://api.affiliateplus.xyz/api/chatbot?message=" + encodeURIComponent(question) + "&botname=StudyBot&ownername=You");
+    const data = await res.json();
+    responseBox.textContent = data.message;
+  }catch(e){
+    responseBox.textContent = "Error... try again";
+  }
+}
+</script></body>
+</html>
